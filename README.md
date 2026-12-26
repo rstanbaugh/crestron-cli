@@ -199,6 +199,8 @@ default. `state.yaml` is gitignored so the cache is never committed.
 
 The `initialize` command reports the resolved path in `data.state_path`.
 
+`crestron-cli` creates parent directories automatically and writes the state file atomically with `0600` permissions (owner read/write only, since it holds the live session auth key).
+
 Behavior:
 - `initialize` always refreshes and rebuilds state maps
 - `query` refreshes inventory by default before returning results
