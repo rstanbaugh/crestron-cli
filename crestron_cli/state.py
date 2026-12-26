@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -11,7 +12,20 @@ except Exception:
 from .utils import normalize_name, raw_to_percent, utc_now_iso
 
 
-STATE_PATH = Path("~/.openclaw/tools/crestron/state.yaml").expanduser()
+def get_state_path() -> Path:
+    """Return the state file path.
+
+    Uses CRESTRON_STATE_PATH when set (a leading ~ is expanded).
+    Otherwise uses state.yaml in the local app directory.
+    """
+    configured = os.getenv("CRESTRON_STATE_PATH", "").strip()
+    if configured:
+        return Path(configured).expanduser()
+    return Path(__file__).resolve().parent.parent / "state.yaml"
+
+
+# Kept for compatibility. Prefer get_state_path(), which reflects runtime env changes.
+STATE_PATH = get_state_path()
 
 
 class StateError(Exception):
@@ -42,7 +56,9 @@ def default_state(base_url: str = "") -> Dict[str, Any]:
     }
 
 
-def load_state(path: Path = STATE_PATH) -> Dict[str, Any]:
+def load_state(path: Optional[Path] = None) -> Dict[str, Any]:
+    if path is None:
+        path = get_state_path()
     if yaml is None:
         raise StateError("missing dependency: install pyyaml")
     if not path.exists():
@@ -80,7 +96,9 @@ def load_state(path: Path = STATE_PATH) -> Dict[str, Any]:
     return merged
 
 
-def save_state(state: Dict[str, Any], path: Path = STATE_PATH) -> None:
+def save_state(state: Dict[str, Any], path: Optional[Path] = None) -> None:
+    if path is None:
+        path = get_state_path()
     if yaml is None:
         raise StateError("missing dependency: install pyyaml")
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,7 @@ from .state import (
     list_rooms,
     list_scenes,
     list_speakers,
+    get_state_path,
     load_state,
     resolve_light_target,
     resolve_room_target,
@@ -660,7 +661,7 @@ def _initialize_command(argv: List[str]) -> int:
                 "lights": lights_count,
                 "scenes": scenes_count,
                 "speakers": speakers_count,
-                "state_path": "~/.openclaw/tools/crestron/state.yaml",
+                "state_path": str(get_state_path()),
             },
         }
 
