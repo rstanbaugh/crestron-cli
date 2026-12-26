@@ -141,10 +141,22 @@ class InitializeStatePathOutputTests(StatePathEnvMixin, unittest.TestCase):
         return payload["data"]["state_path"]
 
     def test_initialize_reports_default_app_dir_path(self) -> None:
-        reported = self._initialize_state_path()
-        self.assertEqual(reported, str(APP_DIR_STATE))
+        # Point the module file into the temp dir so the default path never
+        # resolves to the real <repo>/state.yaml.
+        fake_module = self.tmp / "app" / "crestron_cli" / "state.py"
+        fake_module.parent.mkdir(parents=True)
+        fake_state = self.tmp / "app" / "state.yaml"
+        real_before = APP_DIR_STATE.read_bytes() if APP_DIR_STATE.exists() else None
+        with mock.patch.object(state_module, "__file__", str(fake_module)):
+            reported = self._initialize_state_path()
+        self.assertEqual(reported, str(fake_state.resolve()))
         self.assertNotIn(".openclaw", reported)
-        self.assertTrue(APP_DIR_STATE.exists())
+        self.assertTrue(fake_state.exists())
+        self.assertTrue(fake_state.resolve().is_relative_to(self.tmp.resolve()))
+        if real_before is None:
+            self.assertFalse(APP_DIR_STATE.exists())
+        else:
+            self.assertEqual(APP_DIR_STATE.read_bytes(), real_before)
 
     def test_initialize_reports_env_path(self) -> None:
         custom = self.tmp / "reported" / "state.yaml"

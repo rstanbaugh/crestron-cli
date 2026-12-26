@@ -104,7 +104,7 @@ Example:
 CRESTRON_HOME_IP=YOUR_CONTROLLER_IP
 CRESTRON_AUTH_TOKEN=YOUR_BASE_TOKEN
 CRESTRON_TIMEOUT_S=10
-CRESTRON_STATE_PATH=/path/to/state.yaml
+CRESTRON_STATE_PATH=~/.config/house/crestron-state.yaml
 OPENCLAW_PY=/path/to/python
 ```
 
@@ -193,8 +193,8 @@ crestron-cli light="Billiards Table" off --yaml
 State file: `state.yaml` in the local app directory (the directory that holds
 the `crestron_cli` package) by default.
 
-Set `CRESTRON_STATE_PATH` to store the state file somewhere else, for example in
-`~/.config/crestron-cli/.env`. A leading `~` is expanded. A blank value uses the
+Set `CRESTRON_STATE_PATH` to store the state file somewhere else, for example
+`~/.config/house/crestron-state.yaml`. A leading `~` is expanded. A blank value uses the
 default. `state.yaml` is gitignored so the cache is never committed.
 
 The `initialize` command reports the resolved path in `data.state_path`.
