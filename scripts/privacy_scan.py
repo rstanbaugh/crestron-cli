@@ -21,7 +21,7 @@ PATTERNS = {
     "stripe live key": re.compile(r"sk_live_[0-9A-Za-z]{10,}"),
     "private key": re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----"),
 }
-OWNER = " ".join(["Rich", "Stanbaugh"])
+COPYRIGHT = re.compile(r"Copyright (?:\(c\)|©)?\s*\d{4}(?:-\d{4})?\s+(.+)")
 ALLOW_OWNER = re.compile(r"©|\(c\)|copyright|all rights reserved|\blicense\b", re.I)
 SKIP_SUFFIX = {".pyc", ".pyo", ".png", ".jpg", ".jpeg", ".gif", ".pdf", ".zip", ".gz"}
 
@@ -41,8 +41,26 @@ def phone_hit(line: str) -> bool:
     return False
 
 
+def copyright_holder() -> str:
+    """Return the holder name from the copyright line in LICENSE, or an empty string."""
+    try:
+        text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    for line in text.splitlines():
+        m = COPYRIGHT.search(line)
+        if m:
+            return m.group(1).strip().rstrip(".;,").strip()
+    return ""
+
+
 def main() -> int:
     hits: list[str] = []
+    owner = copyright_holder()
+    if not owner:
+        print("FAIL scan LICENSE has no copyright holder line")
+        print("result failed=1")
+        return 1
     for rel in tracked_files():
         path = ROOT / rel
         if path.suffix.lower() in SKIP_SUFFIX or not path.is_file():
@@ -58,7 +76,7 @@ def main() -> int:
                         hits.append(f"{rel}:{n} {label}")
                 elif rx.search(line):
                     hits.append(f"{rel}:{n} {label}")
-            if OWNER in line and not ALLOW_OWNER.search(line):
+            if owner in line and not ALLOW_OWNER.search(line):
                 hits.append(f"{rel}:{n} personal name outside a copyright or license line")
     for hit in hits:
         print(f"FAIL scan {hit}")
