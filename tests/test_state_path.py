@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import stat
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -163,6 +164,48 @@ class InitializeStatePathOutputTests(StatePathEnvMixin, unittest.TestCase):
         os.environ["CRESTRON_STATE_PATH"] = str(custom)
         self.assertEqual(self._initialize_state_path(), str(custom))
         self.assertTrue(custom.exists())
+
+
+class SaveStatePermissionTests(StatePathEnvMixin, unittest.TestCase):
+    def test_save_state_creates_file_with_0600(self) -> None:
+        target = self.tmp / "secure" / "state.yaml"
+        save_state(default_state(), target)
+        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
+        self.assertEqual(sorted(x.name for x in target.parent.iterdir()), ["state.yaml"])
+
+    def test_save_state_tightens_existing_0644_file(self) -> None:
+        target = self.tmp / "loose.yaml"
+        target.write_text("base_url: old\n")
+        os.chmod(target, 0o644)
+        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o644)
+        state = default_state()
+        state["base_url"] = "new"
+        save_state(state, target)
+        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
+        self.assertEqual(yaml.safe_load(target.read_text())["base_url"], "new")
+
+    def test_failed_write_keeps_existing_file_and_removes_tmp(self) -> None:
+        target = self.tmp / "keep" / "state.yaml"
+        target.parent.mkdir()
+        original = "base_url: keep-me\n"
+        target.write_text(original)
+        os.chmod(target, 0o600)
+        with mock.patch.object(state_module.os, "replace", side_effect=OSError("replace failed")):
+            with self.assertRaises(OSError):
+                save_state(default_state(), target)
+        self.assertEqual(target.read_text(), original)
+        self.assertEqual(sorted(x.name for x in target.parent.iterdir()), ["state.yaml"])
+
+    def test_failed_fsync_keeps_existing_file_and_removes_tmp(self) -> None:
+        target = self.tmp / "keep2" / "state.yaml"
+        target.parent.mkdir()
+        original = "base_url: keep-me\n"
+        target.write_text(original)
+        with mock.patch.object(state_module.os, "fsync", side_effect=OSError("fsync failed")):
+            with self.assertRaises(OSError):
+                save_state(default_state(), target)
+        self.assertEqual(target.read_text(), original)
+        self.assertEqual(sorted(x.name for x in target.parent.iterdir()), ["state.yaml"])
 
 
 if __name__ == "__main__":

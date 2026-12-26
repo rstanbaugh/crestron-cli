@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -103,7 +104,29 @@ def save_state(state: Dict[str, Any], path: Optional[Path] = None) -> None:
         raise StateError("missing dependency: install pyyaml")
     path.parent.mkdir(parents=True, exist_ok=True)
     text = yaml.safe_dump(state, sort_keys=False)
-    path.write_text(text)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".state.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        os.chmod(tmp_path, 0o600)
+        handle = os.fdopen(fd, "w", encoding="utf-8")
+        fd = None  # The file object now owns the descriptor.
+        with handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            tmp_path.unlink()
+        except OSError:
+            pass
+        raise
+    os.chmod(path, 0o600)
 
 
 def _build_room_maps(rooms: List[Dict[str, Any]]) -> Dict[str, Any]:
