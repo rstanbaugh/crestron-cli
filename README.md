@@ -55,7 +55,7 @@ Structured response shape (stable contract):
 ## Package assumptions
 
 - Package name: `crestron-cli`
-- Version: `0.1.0`
+- Version: `0.2.0`
 - Python: `>=3.9`
 - Runtime dependencies:
 	- `requests>=2.31.0`
@@ -92,6 +92,7 @@ Set in your shell or environment manager:
 - `CRESTRON_HOME_IP` (required)
 - `CRESTRON_AUTH_TOKEN` (required)
 - `CRESTRON_TIMEOUT_S` (optional, default `10`)
+- `CRESTRON_STATE_PATH` (optional; state cache file path, default `state.yaml` in the local app directory)
 
 Optional integration variable:
 
@@ -103,6 +104,7 @@ Example:
 CRESTRON_HOME_IP=YOUR_CONTROLLER_IP
 CRESTRON_AUTH_TOKEN=YOUR_BASE_TOKEN
 CRESTRON_TIMEOUT_S=10
+CRESTRON_STATE_PATH=~/.config/house/crestron-state.yaml
 OPENCLAW_PY=/path/to/python
 ```
 
@@ -188,13 +190,16 @@ crestron-cli light="Billiards Table" off --yaml
 
 ## State cache
 
-State file:
+State file: `state.yaml` in the local app directory (the directory that holds
+the `crestron_cli` package) by default.
 
-```text
-~/.openclaw/tools/crestron/state.yaml
-```
+Set `CRESTRON_STATE_PATH` to store the state file somewhere else, for example
+`~/.config/house/crestron-state.yaml`. A leading `~` is expanded. A blank value uses the
+default. `state.yaml` is gitignored so the cache is never committed.
 
-Note: the current implementation stores cache state at this fixed path.
+The `initialize` command reports the resolved path in `data.state_path`.
+
+`crestron-cli` creates parent directories automatically and writes the state file atomically with `0600` permissions (owner read/write only, since it holds the live session auth key).
 
 Behavior:
 - `initialize` always refreshes and rebuilds state maps
